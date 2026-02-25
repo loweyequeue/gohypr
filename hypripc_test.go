@@ -20,3 +20,11 @@ func TestCursorPos(t *testing.T) {
 		t.Fatalf("Failed to get CursPos x,y. both values are 0")
 	}
 }
+
+func TestDispatch(t *testing.T) {
+	ipc, _ := gohypr.NewHyprIPC()
+	err := ipc.Dispatch("exec", "echo", "test")
+	if err != nil {
+		t.Fatalf("Failed to call Dispatch: %+v", err)
+	}
+}

@@ -5,4 +5,11 @@ Hyprland IPC bindings for Go.
 ------
 
 This project is in a very early stage and not sure where to go with it YET.  
-I do not recommend you actually use this it is not thread safe and only implements CursorPos at the moment.
+
+## TODO
+
+TODOs and planned features
+
+- thread safe queue system
+- events
+- other hypr* IPC features for i.e. hyprpaper

@@ -42,6 +42,9 @@ func NewHyprIPC() (*HyprIPC, error) {
 }
 
 func (h *HyprIPC) RawCall(command string, args ...string) ([]byte, error) {
+	// Do a custom call returning the response bytes or an os/socket error
+	// NOTE: the response bytes may also contain an error from the hyprctl socket
+
 	joinedArgs := strings.Join(args, " ")
 	var ipcBody string
 	if joinedArgs != "" {
@@ -60,7 +63,22 @@ func (h *HyprIPC) RawCall(command string, args ...string) ([]byte, error) {
 	return bline, nil
 }
 
+func (h *HyprIPC) RawCallOk(command string, args ...string) error {
+	// Same as RawCall but checks for an 'ok' response, if not returns the IPC error
+	responseBytes, err := h.RawCall(command, args...)
+	if err != nil {
+		return err
+	}
+	responseString := strings.TrimSpace(string(responseBytes))
+	if responseString != "ok" {
+		return fmt.Errorf("%s", responseString)
+	}
+	return nil
+}
+
 func (h *HyprIPC) CursorPos() (int, int, error) {
+	// Get the current cursor position
+
 	responseBytes, err := h.RawCall("cursorpos")
 	if err != nil {
 		return 0, 0, err
@@ -73,4 +91,51 @@ func (h *HyprIPC) CursorPos() (int, int, error) {
 	}
 
 	return x, y, nil
+}
+
+func (h *HyprIPC) Dispatch(args ...string) error {
+	// Issue a dispatch to call a keybind dispatcher with an argument.
+	// An argument has to be present, for dispatchers without parameters it can be anything.
+
+	if len(args) == 0 {
+		return fmt.Errorf("Cannot Dispatch without args")
+	}
+	err := h.RawCallOk("dispatch", args...)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (h *HyprIPC) Keyword(args ...string) error {
+	// issue a keyword to call a config keyword dynamically.
+
+	if len(args) == 0 {
+		return fmt.Errorf("IPC.Keyword requires atleast 1 argument") // TODO: requires 2 args according to docs maybe?
+	}
+	err := h.RawCallOk("keyword", args...)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (h *HyprIPC) KillMode() error {
+	// Get into a kill mode, where you can kill an app by clicking on it. You can exit it with ESCAPE.
+
+	err := h.RawCallOk("kill")
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (h *HyprIPC) ReloadConfig() error {
+	// Force reload hyprland config
+
+	err := h.RawCallOk("reload")
+	if err != nil {
+		return err
+	}
+	return nil
 }
